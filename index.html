@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Exam Academy - Premium Quiz</title>
+    <style>
+        /* ====================== 
+           RESET & BASIC VARIABLES
+           ====================== */
+        :root {
+            /* Updated Golden Background Logic */
+            --bg-center: #b8860b;  /* Dark Golden Rod */
+            --bg-outer: #000000;   /* Black edges for contrast */
+            
+            /* Logic for readability on Gold Background */
+            --card-bg: rgba(0, 0, 0, 0.85); /* Deep Black for Card to contrast Gold */
+            
+            --text-main: #ffffff;
+            --text-secondary: #e0e0e0;
+            --accent-gold: #ffd700; /* Brighter Gold for Text/Icons */
+            --accent-hover: #ffecb3;
+            --success: #28a745; 
+            --danger: #dc3545;  
+            --font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: var(--font-family);
+            /* Golden Radial Background as requested */
+            background: radial-gradient(circle at center, var(--bg-center) 0%, var(--bg-outer) 100%);
+            background-attachment: fixed; /* Fix background on scroll */
+            color: var(--text-main);
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        /* Scrollbar customization */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--accent-gold); border-radius: 4px; }
+
+        /* ====================== 
+           HEADER (Fixed Top-Left)
+           ====================== */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            background: rgba(0, 0, 0, 0.8); /* Darker header for Gold contrast */
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.7);
+        }
+
+        .brand-name {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+        }
+        
+        .brand-icon {
+            color: var(--accent-gold);
+            font-size: 1.8rem;
+            text-shadow: 0 0 10px var(--accent-gold);
+        }
+
+        /* ====================== 
+           NEXT BUTTON (Animated Top-Right)
+           ====================== */
+        #next-btn-container {
+            width: 180px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, #FFD700 0%, #d4af37 100%); /* Gold Gradient Button */
+            color: #000; /* Black Text for Gold Button */
+            border: none;
+            padding: 10px 24px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+            
+            /* Hidden initially, animates from Right */
+            transform: translateX(200px); 
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            pointer-events: none;
+            
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .next-btn.show {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+            background: #fff; /* White hover */
+            box-shadow: 0 0 25px rgba(255, 215, 0, 1);
+        }
+
+        /* ====================== 
+           MAIN LAYOUT
+           ====================== */
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 100px 20px 40px 20px;
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Question Card */
+        .quiz-card {
+            background: var(--card-bg);
+            width: 100%;
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 215, 0, 0.2); /* Subtle Gold Border */
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            color: var(--accent-gold);
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            line-height: 1.4;
+            color: #fff;
+            text-shadow: 1px 1px 2px #000;
+        }
+        
+        .sub-text {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+
+        /* Options Grid */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-main);
+            padding: 20px;
+            font-size: 1.2rem;
+            text-align: left;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-badge {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 35px;
+            height: 35px;
+            background: var(--accent-gold);
+            color: #000;
+            border-radius: 50%;
+            margin-right: 15px;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+        }
+
+        /* Hover */
+        .option-btn:not([disabled]):hover {
+            background: rgba(255, 215, 0, 0.15);
+            border-color: var(--accent-gold);
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
+        }
+
+        /* Correct / Wrong States */
+        .option-btn.correct {
+            background: linear-gradient(90deg, #1b5e20 0%, #2e7d32 100%) !important;
+            border-color: #4caf50 !important;
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.6) !important;
+            color: white !important;
+        }
+
+        .option-btn.wrong {
+            background: linear-gradient(90deg, #b71c1c 0%, #c62828 100%) !important;
+            border-color: #ef5350 !important;
+            opacity: 0.8;
+        }
+
+        .option-btn.correct .option-badge { background: white; color: #1b5e20; }
+        .option-btn.wrong .option-badge { background: white; color: #b71c1c; }
+
+        /* Explanation Panel */
+        .explanation-box {
+            background: rgba(255, 215, 0, 0.08); /* Faint gold tint */
+            border-left: 5px solid var(--accent-gold);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+            animation: slideUp 0.5s ease-out;
+            border: 1px solid rgba(255,215,0,0.1);
+        }
+
+        .explanation-title {
+            color: var(--accent-gold);
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            display: block;
+            text-transform: uppercase;
+        }
+
+        .explanation-text {
+            color: #f1f1f1;
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        /* Results */
+        .result-box {
+            text-align: center;
+            display: none;
+        }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 8px solid var(--accent-gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 0 auto 30px auto;
+            color: var(--accent-gold);
+            box-shadow: 0 0 30px rgba(255,215,0,0.4);
+            background: #000;
+        }
+        .restart-btn {
+            background: var(--accent-gold);
+            color: black;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+        }
+        .restart-btn:hover { background: #fff; box-shadow: 0 0 20px white; transform: scale(1.05); }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .question-text { font-size: 1.4rem; }
+            header { padding: 0 20px; }
+            .quiz-card { padding: 25px; }
+            .brand-name span:last-child { display: none; } /* Only Icon on Mobile */
+            .brand-name span:first-child { display: block; }
+            .brand-name::after { content: 'Smart Exam'; display: block; margin-left:5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fixed Header -->
+    <header>
+        <div class="brand-name">
+            <span class="brand-icon">❖</span> 
+            <span>Smart Exam Academy</span>
+        </div>
+        <!-- Animated Next Button (Top Right) -->
+        <div id="next-btn-container">
+            <button class="next-btn" id="next-btn" onclick="nextQuestion()">
+                अगला प्रश्न &#8594;
+            </button>
+        </div>
+    </header>
+
+    <!-- Content Area -->
+    <div class="container">
+        
+        <div class="quiz-card" id="quiz-area">
+            <div class="question-header">
+                <span id="question-count">प्रश्न 1 / 61</span>
+                <span>इतिहास (MCQ)</span>
+            </div>
+
+            <!-- Question & Subtitle -->
+            <div class="question-text" id="question-text">Loading...</div>
+            <div class="sub-text">सही उत्तर का चयन करें</div>
+
+            <!-- Options Grid -->
+            <div class="options-grid" id="options-container">
+                <!-- Javascript will inject buttons here -->
+            </div>
+
+            <!-- Hindi Explanation Panel -->
+            <div class="explanation-box" id="explanation">
+                <span class="explanation-title">📝 व्याख्या (Explanation):</span>
+                <span class="explanation-text" id="explanation-text"></span>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="quiz-card result-box" id="result-area">
+            <h2 style="color:var(--accent-gold);">परिणाम (Result)</h2>
+            <br>
+            <div class="score-circle">
+                <span id="final-score">0</span>
+            </div>
+            <div class="result-text" id="result-message" style="font-size:1.4rem; margin-bottom:20px;"></div>
+            <p>कुल प्रश्न: 61</p>
+            <button class="restart-btn" onclick="location.reload()">फिर से कोशिश करें ⟳</button>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        const quizData = [
+            { id: 1, q: "ऋग्वेद में सूक्तों की संख्या कितनी है?", opt: ["1000", "1028", "1050", "1100"], ans: 1 },
+            { id: 2, q: "ऋग्वेद में कितने मंडल हैं?", opt: ["8", "9", "10", "12"], ans: 2 },
+            { id: 3, q: "ऋग्वेद के किस मंडल में पुरुष सूक्त (चार वर्णों) की चर्चा है?", opt: ["पहले मंडल में", "पांचवें मंडल में", "सातवें मंडल में", "दसवें मंडल में"], ans: 3 },
+            { id: 4, q: "बौद्ध काल में शिक्षा कहाँ प्रदान की जाती थी?", opt: ["गुरुकुल में", "मठों या विहारों में", "महलों में", "वन में"], ans: 1 },
+            { id: 5, q: "मेगास्थनीज किसके शासनकाल में भारत आया था?", opt: ["अशोक", "बिंदुसार", "चंद्रगुप्त मौर्य", "समुद्रगुप्त"], ans: 2 },
+            { id: 6, q: "मेगास्थनीज ने कौन सी पुस्तक लिखी थी?", opt: ["अर्थशास्त्र", "इंडिका", "रामायण", "महाभारत"], ans: 1 },
+            { id: 7, q: "इंडिका पुस्तक में चंद्रगुप्त मौर्य के किस महल की चर्चा है?", opt: ["पत्थर के महल की", "लकड़ी के बने महल की", "सोने के महल की", "ईंटों के महल की"], ans: 1 },
+            { id: 8, q: "ऋग्वैदिक काल में लोग किन देवी-देवताओं की पूजा करते थे?", opt: ["मूर्ति की", "प्रकृति की", "राजा की", "पूर्वजों की"], ans: 1 },
+            { id: 9, q: "उत्तर वैदिक काल में किन प्रमुख देवताओं की पूजा होने लगी?", opt: ["इंद्र, अग्नि, वरुण", "ब्रह्मा, विष्णु, महेश", "सूर्य, चंद्र, पृथ्वी", "गणेश, कार्तिकेय, लक्ष्मी"], ans: 1 },
+            { id: 10, q: "ऋग्वैदिक काल का समय क्या माना जाता है?", opt: ["2000-1500 ई.पू.", "1500-1000 ई.पू.", "1000-600 ई.पू.", "600-300 ई.पू."], ans: 1 },
+            { id: 11, q: "उत्तर वैदिक काल का समय क्या था?", opt: ["1500-1000 ई.पू.", "1000-600 ई.पू.", "600-400 ई.पू.", "इनमें से कोई नहीं"], ans: 1 },
+            { id: 12, q: "वेदांग की संख्या कितनी है?", opt: ["4", "6", "18", "108"], ans: 1 },
+            { id: 13, q: "वेदों की संख्या कितनी है?", opt: ["2", "3", "4", "5"], ans: 2 },
+            { id: 14, q: "पुराणों की संख्या कितनी है?", opt: ["10", "12", "18", "20"], ans: 2 },
+            { id: 15, q: "उपनिषदों की संख्या कितनी है?", opt: ["108", "100", "50", "18"], ans: 0 },
+            { id: 16, q: "रामायण के रचयिता कौन हैं?", opt: ["वेदव्यास", "वाल्मीकि", "कालिदास", "तुलसीदास"], ans: 1 },
+            { id: 17, q: "महाभारत के रचयिता कौन हैं?", opt: ["वाल्मीकि", "वेदव्यास", "मनु", "चाणक्य"], ans: 1 },
+            { id: 18, q: "इतिहास का प्राचीनतम उल्लेख किस वेद में मिलता है?", opt: ["सामवेद", "यजुर्वेद", "अथर्ववेद", "ऋग्वेद"], ans: 3 },
+            { id: 19, q: "सबसे प्राचीन वेद कौन सा है?", opt: ["ऋग्वेद", "सामवेद", "यजुर्वेद", "अथर्ववेद"], ans: 0 },
+            { id: 20, q: "संगीत का जनक किस वेद को कहा जाता है?", opt: ["ऋग्वेद", "सामवेद", "यजुर्वेद", "अथर्ववेद"], ans: 1 },
+            { id: 21, q: "किस वेद में आयुर्वेद और औषधि के बारे में बताया गया है?", opt: ["ऋग्वेद", "सामवेद", "यजुर्वेद", "अथर्ववेद"], ans: 2 }, 
+            { id: 22, q: "जादू-टोना किस वेद से संबंधित है?", opt: ["ऋग्वेद", "सामवेद", "यजुर्वेद", "अथर्ववेद"], ans: 3 },
+            { id: 23, q: "प्राचीन भारत के इतिहास के स्रोतों को मुख्य रूप से कितने भागों में बांटा गया है?", opt: ["दो", "तीन", "चार", "पांच"], ans: 0 },
+            { id: 24, q: "सबसे प्राचीन स्मृति कौन सी है?", opt: ["याज्ञवल्क्य स्मृति", "नारद स्मृति", "मनुस्मृति", "पराशर स्मृति"], ans: 2 },
+            { id: 25, q: "महाभारत में कुल कितने पर्व हैं?", opt: ["10", "12", "15", "18"], ans: 3 },
+            { id: 26, q: "महाभारत का युद्ध कितने दिनों तक चला था?", opt: ["10 दिन", "15 दिन", "18 दिन", "20 दिन"], ans: 2 },
+            { id: 27, q: "बुद्ध ने अपना प्रथम उपदेश कहाँ दिया था?", opt: ["बोधगया", "सारनाथ", "लुम्बिनी", "कुशीनगर"], ans: 1 },
+            { id: 28, q: "भारतवर्ष का भौगोलिक वर्णन किस पुराण में मिलता है?", opt: ["मत्स्य पुराण", "वायु पुराण", "विष्णु पुराण", "गरुड़ पुराण"], ans: 2 },
+            { id: 29, q: "सबसे प्राचीन पुराण कौन सा है?", opt: ["विष्णु पुराण", "मत्स्य पुराण", "वायु पुराण", "भागवत पुराण"], ans: 1 },
+            { id: 30, q: "'अभिज्ञान शाकुंतलम' के लेखक कौन हैं?", opt: ["भास", "कालिदास", "भवभूति", "शुद्रक"], ans: 1 },
+            { id: 31, q: "'मेघदूत' और 'मालविकाग्निमित्रम' किसकी रचनाएँ हैं?", opt: ["कालिदास", "विशाखदत्त", "बाणभट्ट", "हरिषेण"], ans: 0 },
+            { id: 32, q: "'कवि राजमार्ग' किस भाषा में लिखी गई है?", opt: ["तेलुगु", "तमिल", "कन्नड़", "मलयालम"], ans: 2 },
+            { id: 33, q: "मध्यकाल में युद्ध में विजय से संबंधित क्या था?", opt: ["जजिया", "जकात", "खराज", "खुम्स"], ans: 2 },
+            { id: 34, q: "वैदिक कालीन शिक्षा का प्रमुख केंद्र कौन सा था?", opt: ["नालंदा", "तक्षशिला", "विक्रमशिला", "वल्लभी"], ans: 1 },
+            { id: 35, q: "तक्षशिला विश्वविद्यालय वर्तमान में किस देश में है?", opt: ["भारत", "नेपाल", "पाकिस्तान", "बांग्लादेश"], ans: 2 },
+            { id: 36, q: "महाभारत की रचना किस भाषा में हुई है?", opt: ["पाली", "प्राकृत", "हिंदी", "संस्कृत"], ans: 3 },
+            { id: 37, q: "नालंदा महाविहार (विश्वविद्यालय) की स्थापना किसने की थी?", opt: ["चंद्रगुप्त मौर्य", "समुद्रगुप्त", "कुमारगुप्त प्रथम", "स्कंदगुप्त"], ans: 2 },
+            { id: 38, q: "चंद्रगुप्त मौर्य के समय कौन सी कला अपने चरमोत्कर्ष पर थी?", opt: ["चित्रकला", "प्रस्तर कला (मूर्तिकला)", "संगीत कला", "नृत्य कला"], ans: 1 },
+            { id: 39, q: "ओदंतपुरी विश्वविद्यालय की स्थापना किसके द्वारा की गई थी?", opt: ["धर्मपाल", "देवपाल", "गोपाल", "रामपाल"], ans: 2 },
+            { id: 40, q: "सांची का स्तूप किस धर्म से संबंधित है?", opt: ["जैन धर्म", "बौद्ध धर्म", "हिंदू धर्म", "शैव धर्म"], ans: 1 },
+            { id: 41, q: "सांची का स्तूप किस जिले में स्थित है?", opt: ["भोपाल", "विदिशा", "रायसेन", "इंदौर"], ans: 2 },
+            { id: 42, q: "गांधार शैली का संबंध किससे है?", opt: ["चित्रकला", "मूर्तिकला", "संगीत", "नृत्य"], ans: 1 },
+            { id: 43, q: "'नेचुरल हिस्ट्री' नामक पुस्तक किसने लिखी है?", opt: ["टॉलमी", "मेगास्थनीज", "प्लिनी", "हेरोडोटस"], ans: 2 },
+            { id: 44, q: "किस धर्म ग्रंथ में लिपियों का वर्णन है?", opt: ["कल्पसूत्र", "ललित विस्तार", "विनय पिटक", "दीपवंश"], ans: 1 },
+            { id: 45, q: "मौर्य वंश का संस्थापक कौन था?", opt: ["अशोक", "बिंदुसार", "चंद्रगुप्त मौर्य", "बिम्बिसार"], ans: 2 },
+            { id: 46, q: "एक सांस्कृतिक केंद्र के रूप में 'कांची' किस वंश की राजधानी थी?", opt: ["चोल", "चेर", "पल्लव", "पांड्य"], ans: 2 },
+            { id: 47, q: "तमिल रामायण की रचना किसने की थी?", opt: ["वाल्मीकि", "कंबन", "तिरुवल्लुवर", "इलांगो अडिगल"], ans: 1 },
+            { id: 48, q: "'सत्यमेव जयते' किस उपनिषद से लिया गया है?", opt: ["कठोपनिषद", "केनोपनिषद", "मुंडकोपनिषद", "प्रश्नोपनिषद"], ans: 2 },
+            { id: 49, q: "महाभारत के किस पर्व में वर्ण व्यवस्था का उल्लेख किया गया है?", opt: ["भीष्म पर्व", "वन पर्व", "अनुशासन पर्व", "शांति पर्व"], ans: 2 },
+            { id: 50, q: "सृष्टि के जनक (Generator) के रूप में किसे जाना जाता है?", opt: ["विष्णु", "शिव", "ब्रह्मा", "इंद्र"], ans: 2 },
+            { id: 51, q: "संहारक (Destroyer) के देवता कौन हैं?", opt: ["ब्रह्मा", "विष्णु", "शिव", "वरुण"], ans: 2 },
+            { id: 52, q: "निम्न में से क्या पंचतत्व में शामिल नहीं है?", opt: ["पृथ्वी", "आकाश", "पर्वत", "वायु"], ans: 2 },
+            { id: 53, q: "जैन धर्म का संस्थापक किसे माना जाता है?", opt: ["महावीर स्वामी", "पार्श्वनाथ", "ऋषभदेव", "अरिष्टनेमि"], ans: 2 },
+            { id: 54, q: "जैन धर्म के 23वें तीर्थंकर कौन थे?", opt: ["ऋषभदेव", "पार्श्वनाथ", "महावीर स्वामी", "अजीतनाथ"], ans: 1 },
+            { id: 55, q: "जैन धर्म के 24वें और अंतिम तीर्थंकर कौन थे?", opt: ["पार्श्वनाथ", "महावीर स्वामी", "ऋषभदेव", "नेमिनाथ"], ans: 1 },
+            { id: 56, q: "2011 की जनगणना के अनुसार भारत में जैन धर्म की जनसंख्या कितनी है?", opt: ["0.4%", "1.7%", "2.3%", "5.0%"], ans: 0 },
+            { id: 57, q: "महावीर स्वामी द्वारा जैन धर्म में कौन सा पांचवां व्रत जोड़ा गया था?", opt: ["सत्य", "अहिंसा", "अपरिग्रह", "ब्रह्मचर्य"], ans: 3 },
+            { id: 58, q: "2011 की जनगणना के अनुसार सिख धर्म की भारतीय जनसंख्या कितनी है?", opt: ["0.4%", "1.7%", "2.5%", "3.0%"], ans: 1 },
+            { id: 59, q: "यजुर्वेद में कितने अध्याय हैं?", opt: ["10", "18", "40", "100"], ans: 2 },
+            { id: 60, q: "आस्तिक दर्शन का संबंध किससे है?", opt: ["जो ईश्वर में विश्वास नहीं रखते", "जो ईश्वर और वेदों में विश्वास रखते हैं", "जो केवल प्रकृति की पूजा करते हैं", "इनमें से कोई नहीं"], ans: 1 },
+            { id: 61, q: "जैन धर्म की प्रथम सभा किस सम्राट के शासनकाल में हुई थी?", opt: ["अशोक", "कनिष्क", "चंद्रगुप्त मौर्य", "हर्षवर्धन"], ans: 2 }
+        ];
+
+        // Global State
+        let currentQIndex = 0;
+        let score = 0;
+        const totalQuestions = quizData.length;
+
+        // UI Refs
+        const quizArea = document.getElementById("quiz-area");
+        const resultArea = document.getElementById("result-area");
+        const questionTextEl = document.getElementById("question-text");
+        const optionsContainer = document.getElementById("options-container");
+        const nextBtn = document.getElementById("next-btn");
+        const nextBtnContainer = document.getElementById("next-btn-container");
+        const explanationPanel = document.getElementById("explanation");
+        const explanationTextEl = document.getElementById("explanation-text");
+        const questionCountEl = document.getElementById("question-count");
+        const finalScoreEl = document.getElementById("final-score");
+        const resultMessageEl = document.getElementById("result-message");
+
+        function loadQuestion() {
+            // Fetch Question
+            const data = quizData[currentQIndex];
+
+            // Header update
+            questionCountEl.innerText = `प्रश्न ${currentQIndex + 1} / ${totalQuestions}`;
+
+            // Reset UI
+            explanationPanel.style.display = "none";
+            nextBtn.classList.remove("show");
+            optionsContainer.innerHTML = "";
+            
+            questionTextEl.innerText = data.q;
+
+            // Generate Options
+            data.opt.forEach((text, i) => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                // A, B, C, D badges
+                const badges = ['A', 'B', 'C', 'D'];
+                btn.innerHTML = `<span class="option-badge">${badges[i]}</span> ${text}`;
+                
+                // Add click listener
+                btn.onclick = () => checkAnswer(i, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function checkAnswer(selectedIdx, btnRef) {
+            const data = quizData[currentQIndex];
+            const correctIdx = data.ans;
+            const buttons = optionsContainer.children;
+
+            // Disable all buttons
+            for (let b of buttons) {
+                b.disabled = true;
+                b.style.cursor = "default";
+            }
+
+            // Logic
+            if (selectedIdx === correctIdx) {
+                // Correct
+                btnRef.classList.add("correct");
+                score++;
+            } else {
+                // Wrong
+                btnRef.classList.add("wrong");
+                // Highlight Correct
+                buttons[correctIdx].classList.add("correct");
+            }
+
+            // Explanation Text
+            explanationTextEl.innerHTML = `सही उत्तर: <strong>${['A','B','C','D'][correctIdx]}) ${data.opt[correctIdx]}</strong><br>यह प्रश्न इतिहास पाठ्यक्रम से संबंधित है।`;
+            explanationPanel.style.display = "block";
+
+            // Animate Next Button (Slide from Right)
+            nextBtn.classList.add("show");
+        }
+
+        function nextQuestion() {
+            currentQIndex++;
+            if (currentQIndex < totalQuestions) {
+                quizArea.style.opacity = '0';
+                setTimeout(() => {
+                    loadQuestion();
+                    quizArea.style.opacity = '1';
+                }, 300);
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizArea.style.display = "none";
+            nextBtnContainer.style.display = "none"; // Hide Top Next Button Area
+            resultArea.style.display = "block";
+            
+            finalScoreEl.innerText = `${score}`;
+            const percent = (score / totalQuestions) * 100;
+            
+            if(percent >= 80) {
+                resultMessageEl.innerText = "🏆 उत्कृष्ट प्रदर्शन! (Excellent)";
+                resultMessageEl.style.color = "#4caf50";
+            } else if (percent >= 50) {
+                resultMessageEl.innerText = "👍 अच्छा प्रयास! (Good Job)";
+                resultMessageEl.style.color = "#FFD700";
+            } else {
+                resultMessageEl.innerText = "📚 कृपया और अध्ययन करें।";
+                resultMessageEl.style.color = "#ff5722";
+            }
+        }
+
+        // Init
+        document.addEventListener("DOMContentLoaded", loadQuestion);
+
+    </script>
+</body>
+</html>
